@@ -44,18 +44,32 @@ cat test.sh.enc | gocry decrypt test.sh.enc >test.sh.dec
 cmp -s test.sh.dec test.sh || (echo '❌ test [File mode]: File content changed' && exit 1)
 
 echo "Starting test [Deterministic, Line mode]..."
-# Line mode
-cat >test.sh <<'EOF'
-echo "Hello, I am a file!"
-echo "This line is secret!" ### DIRECTIVE: ENCRYPT
-EOF
+# Preserve mixed line endings and an unterminated last line.
+printf 'public\nsecret ### DIRECTIVE: ENCRYPT\r\nlast' >test.sh
 
 # Test deterministic encryption/decryption
 cat test.sh | gocry -m line encrypt test.sh >test.sh.enc
+grep -q '^### DIRECTIVE: DECRYPT: ' test.sh.enc || (echo '❌ test [Line mode]: Missing encrypted line' && exit 1)
 
 cat test.sh.enc | gocry -m line decrypt test.sh.enc >test.sh.dec
 [[ -f "test.sh.dec" ]] || (echo '❌ test [Line mode]: Decrypted file was not created' && exit 1)
 cmp -s test.sh.dec test.sh || (echo '❌ test [Line mode]: File content changed' && exit 1)
+
+# A standalone directive includes the next line and its original separator.
+printf '### DIRECTIVE: ENCRYPT\r\nsecret' >test.sh
+cat test.sh | gocry -x -m line encrypt test.sh >test.sh.enc
+grep -qx 'secret' test.sh.enc && (echo '❌ test [Line mode]: Next line left unencrypted' && exit 1)
+cat test.sh.enc | gocry -m line decrypt test.sh.enc >test.sh.dec
+cmp -s test.sh.dec test.sh || (echo '❌ test [Line mode]: Standalone directive changed' && exit 1)
+
+# Unmarked binary data must pass through each filter unchanged.
+printf '\0\377\r\n%70000s' x >test.bin
+for workers in 1 4; do
+  cat test.bin | gocry -j "${workers}" -m line encrypt test.bin >test.bin.enc
+  cmp -s test.bin test.bin.enc || (echo '❌ test [Line mode]: Encryption changed unmarked bytes' && exit 1)
+  cat test.bin | gocry -j "${workers}" -m line decrypt test.bin >test.bin.dec
+  cmp -s test.bin test.bin.dec || (echo '❌ test [Line mode]: Decryption changed unmarked bytes' && exit 1)
+done
 
 echo "Starting test [Deterministic, file mode]..."
 # Deterministic encryption

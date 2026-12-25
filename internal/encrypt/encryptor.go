@@ -44,11 +44,7 @@ type Encryptor struct {
 func (e *Encryptor) Process(reader io.Reader, writer io.Writer) (bool, error) {
 	switch e.Mode {
 	case Line:
-		if e.Parallel > 1 {
-			return e.processLines(reader, writer, e.Parallel)
-		}
-
-		return e.processLinesExperiments(reader, writer)
+		return e.processLines(reader, writer)
 	case File:
 		return e.processWholeFile(reader, writer)
 	default:

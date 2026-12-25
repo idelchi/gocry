@@ -110,7 +110,12 @@ and writes the encrypted/decrypted content to stdout.
 
 ### Line-by-Line Encryption
 
-When using `--mode line`, gocry processes only lines containing specific directives:
+With `--mode line`, gocry encrypts lines ending in the encryption directive and decrypts lines starting with the
+decryption directive followed by a colon and a space. Both filters preserve unmarked bytes, mixed LF and CRLF endings,
+and the presence or absence of a final newline.
+
+With one worker (`--parallel 1` or `--experiments`), a standalone encryption directive also marks the following line.
+Both lines are encrypted together, including the separator between them.
 
 **Input Example:**
 
@@ -120,7 +125,7 @@ This line will be encrypted. ### DIRECTIVE: ENCRYPT
 Another normal line.
 ```
 
-§**After Encryption:**
+**After Encryption:**
 
 ```text
 This is a normal line.
