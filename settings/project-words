@@ -11,6 +11,7 @@ cobraext
 cyclop
 daead
 encryptor
+errgroup
 funlen
 gochecknoglobals
 gocognit

@@ -21,9 +21,7 @@ func registerExclusive(validator *validator.Validator) error {
 	}
 
 	validator.Validator().RegisterTagNameFunc(func(fld reflect.StructField) string {
-		const labelPosition = 2
-
-		name := strings.SplitN(fld.Tag.Get("label"), ",", labelPosition)[0]
+		name, _, _ := strings.Cut(fld.Tag.Get("label"), ",")
 		if name == "-" {
 			return fld.Name
 		}
